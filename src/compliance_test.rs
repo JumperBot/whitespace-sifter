@@ -6,6 +6,8 @@ const VERSIONS: [&str; 8] = [
 
 #[test]
 fn test_old_versions() {
+    let cleanup: Cleanup = Cleanup {};
+
     let cargo_new: Output = Command::new("cargo")
         .args(["new", "--lib", "compliance_tester_temp"])
         .output()
@@ -23,6 +25,8 @@ fn test_old_versions() {
             .as_bytes(),
     )
     .expect("Failed to inject test code");
+
+    let mut failing_vers: Vec<&str> = vec![];
 
     for ver in VERSIONS.iter().rev() {
         std::fs::write(
@@ -51,14 +55,31 @@ fn test_old_versions() {
             .output()
             .expect("Failed to run cargo test");
 
-        assert!(!String::from_utf8_lossy(&cargo_test.stdout).contains("FAIL"));
-        assert!(!String::from_utf8_lossy(&cargo_test.stderr).contains("FAIL"));
+        if !String::from_utf8_lossy(&cargo_test.stdout).contains("FAIL")
+            || !String::from_utf8_lossy(&cargo_test.stderr).contains("FAIL")
+        {
+            failing_vers.push(*ver);
+        }
     }
 
-    std::fs::remove_dir_all(
-        std::env::current_dir()
-            .expect("Failed to get current directory")
-            .join("compliance_tester_temp"),
-    )
-    .expect("Failed to remove compliance_tester_temp directory");
+    assert!(
+        failing_vers.is_empty(),
+        "The following versions failed: {}",
+        failing_vers.join(", ")
+    );
+
+    drop(cleanup);
+}
+
+struct Cleanup {}
+
+impl Drop for Cleanup {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(
+            std::env::current_dir()
+                .expect("Failed to get current directory")
+                .join("compliance_tester_temp"),
+        )
+        .expect("Failed to remove compliance_tester_temp directory");
+    }
 }
