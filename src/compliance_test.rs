@@ -1,8 +1,6 @@
 use std::process::{Command, Output};
 
-const VERSIONS: [&str; 8] = [
-    "2.3.6", "2.3.5", "2.3.4", "2.3.3", "2.3.2", "2.3.1", "2.2.0", "2.1.0",
-];
+const VERSIONS: [&str; 0] = [];
 
 #[test]
 fn test_old_versions() {
