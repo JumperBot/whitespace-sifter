@@ -59,13 +59,15 @@ pub trait WhitespaceSifter: AsRef<str> {
             sift_preallocated_until_newline(in_ptr, in_len, &mut ind, out_vec);
         }
         if out_vec.len() > 1 {
-            let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(2) };
-            if unsafe { out_vec.as_ptr().add(new_out_mut_len).read() } == CARRIAGE_RETURN {
-                unsafe { out_vec.set_len(new_out_mut_len) };
-                return out;
-            }
             let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(1) };
             if unsafe { out_vec.as_ptr().add(new_out_mut_len).read() } == LINE_FEED {
+                {
+                    let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(2) };
+                    if unsafe { out_vec.as_ptr().add(new_out_mut_len).read() } == CARRIAGE_RETURN {
+                        unsafe { out_vec.set_len(new_out_mut_len) };
+                        return out;
+                    }
+                }
                 unsafe { out_vec.set_len(new_out_mut_len) };
             }
         }

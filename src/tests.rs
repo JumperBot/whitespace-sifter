@@ -45,6 +45,13 @@ fn test_sift_preserve_newlines_leading_whitespaces() {
 }
 
 #[test]
+fn test_sift_preserve_newlines_trim_end_for_false_positives() {
+    assert_eq!("a\rX".sift_preserve_newlines(), "a\rX");
+    assert_eq!("ab\rX".sift_preserve_newlines(), "ab\rX");
+    assert_eq!("a\r1".sift_preserve_newlines(), "a\r1");
+}
+
+#[test]
 fn test_all_blank_output() {
     assert_eq!(&"".sift(), "");
     assert_eq!(&"\n\r\n".sift(), "");
