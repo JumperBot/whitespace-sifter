@@ -21,10 +21,10 @@ struct Args {
 fn main() {
     let args: Args = Args::parse();
 
-    let input: String = if let Some(val) = args.input {
+    let mut input: String = if let Some(val) = args.input {
         val
     } else {
-        let mut buf = String::new();
+        let mut buf: String = String::new();
         if let Err(err) = std::io::stdin().read_to_string(&mut buf) {
             eprintln!("Error reading from stdin: {err}");
             std::process::exit(1);
@@ -33,9 +33,11 @@ fn main() {
     };
 
     if args.preserve_newlines {
-        print!("{}", input.sift_preserve_newlines());
+        input.sift_inplace_preserve_newlines();
+        print!("{input}");
         return;
     }
 
+    input.sift_inplace();
     print!("{}", input.sift());
 }
