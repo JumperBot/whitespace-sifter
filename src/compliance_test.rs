@@ -1,7 +1,7 @@
 use std::process::Command;
 use std::process::Output;
 
-const VERSIONS: [&str; 0] = [];
+const VERSIONS: [&str; 1] = ["2.3.8"];
 
 #[test]
 fn test_old_versions() {
@@ -54,9 +54,7 @@ fn test_old_versions() {
             .output()
             .expect("Failed to run cargo test");
 
-        if !String::from_utf8_lossy(&cargo_test.stdout).contains("FAIL")
-            || !String::from_utf8_lossy(&cargo_test.stderr).contains("FAIL")
-        {
+        if !cargo_test.status.success() {
             failing_vers.push(*ver);
         }
     }
