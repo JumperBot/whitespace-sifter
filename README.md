@@ -136,7 +136,7 @@ $ cat document.txt | whitespace-sifter --preserve-newlines
 - Improved Performance
 - Minimum Supported Rust Version set to `v1.79.0` (starting `v2.3.3`)
 - Crate binary (starting `v2.3.6`)
-- In-place sifting (starting `v2.3.9`)
+- In-place sifting (starting `v2.4.0`)
 - Stricter Tests (starting `v2.3.2`)
   - Proper UTF-8/Unicode Encoding
   - Regular Sifting
