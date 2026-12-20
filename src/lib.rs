@@ -26,9 +26,11 @@ mod sift_preserve_newlines;
 mod unsafe_vec;
 
 use character::{get_char_metadata, Character, CARRIAGE_RETURN, LINE_FEED};
-use sift::sift_preallocated;
-use sift_preserve_newlines::sift_preallocated_until_newline;
-use unsafe_vec::{unsafe_custom_extend, unsafe_push};
+use sift::{sift_overlapping_alloc, sift_preallocated};
+use sift_preserve_newlines::{
+    sift_overlapping_alloc_until_newline, sift_preallocated_until_newline,
+};
+use unsafe_vec::{unsafe_custom_extend, unsafe_overlapping_extend, unsafe_push};
 
 /// A trait containing all `string` whitespace-sifting functions.
 pub trait WhitespaceSifter: AsRef<str> {
@@ -73,9 +75,73 @@ pub trait WhitespaceSifter: AsRef<str> {
         }
         out
     }
+
+    /// This removes duplicate [whitespaces](https://doc.rust-lang.org/reference/whitespace.html) from a `&mut String`.
+    /// This follows the [is_ascii_whitespace](https://doc.rust-lang.org/std/primitive.char.html#method.is_ascii_whitespace) implementation.
+    /// This treats carriage-returns as just one `char` in the `string`.
+    #[allow(private_bounds)]
+    fn sift_inplace(&mut self) -> &mut Self
+    where
+        Self: MutString,
+    {
+        let in_ptr: *const u8 = self.as_ref().as_ptr();
+        let in_len: usize = self.as_ref().len();
+
+        let out_vec: &mut Vec<u8> = unsafe { self.as_mut().as_mut_vec() };
+        unsafe { out_vec.set_len(0) };
+
+        sift_overlapping_alloc(in_ptr, in_len, out_vec);
+
+        self
+    }
+
+    /// This removes duplicate [whitespaces](https://doc.rust-lang.org/reference/whitespace.html) from a `&mut String`.
+    /// This follows the [is_ascii_whitespace](https://doc.rust-lang.org/std/primitive.char.html#method.is_ascii_whitespace) implementation.
+    /// This preserves deduplicated newlines.
+    /// This treats carriage-returns as just one `char` in the `string`.
+    #[allow(private_bounds)]
+    fn sift_inplace_preserve_newlines(&mut self) -> &mut Self
+    where
+        Self: MutString,
+    {
+        let in_ptr: *const u8 = self.as_ref().as_ptr();
+        let in_len: usize = self.as_ref().len();
+
+        let out_vec: &mut Vec<u8> = unsafe { self.as_mut().as_mut_vec() };
+        unsafe { out_vec.set_len(0) };
+
+        let mut ind: usize = 0;
+        while ind < in_len {
+            sift_overlapping_alloc_until_newline(in_ptr, in_len, &mut ind, out_vec);
+        }
+        if out_vec.len() > 1 {
+            let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(1) };
+            if unsafe { out_vec.as_ptr().add(new_out_mut_len).read() } == LINE_FEED {
+                {
+                    let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(2) };
+                    if unsafe { out_vec.as_ptr().add(new_out_mut_len).read() } == CARRIAGE_RETURN {
+                        unsafe { out_vec.set_len(new_out_mut_len) };
+                        return self;
+                    }
+                }
+                unsafe { out_vec.set_len(new_out_mut_len) };
+            }
+        }
+        self
+    }
 }
 
 impl<T: AsRef<str>> WhitespaceSifter for T {}
+
+trait MutString {
+    fn as_mut(&mut self) -> &mut String;
+}
+
+impl MutString for String {
+    fn as_mut(&mut self) -> &mut String {
+        self
+    }
+}
 
 /// A custom implementation of `str::trim_start`.
 #[allow(clippy::inline_always)]
@@ -107,6 +173,37 @@ pub(crate) fn sift_trim_start(
     }
 }
 
+/// A custom implementation of `str::trim_start`.
+/// `sift_trim_start` but with `unsafe_overlapping_extend` instead of `unsafe_custom_extend`
+#[allow(clippy::inline_always)]
+#[inline(always)]
+pub(crate) fn sift_overlapping_alloc_trim_start(
+    in_ptr: *const u8,
+    in_len: usize,
+    ind: &mut usize,
+    out: &mut Vec<u8>,
+) {
+    while *ind < in_len {
+        match get_char_metadata(unsafe { in_ptr.add(*ind).read() }) {
+            Character::LineFeed | Character::CarriageReturn | Character::NormalWhitespace => {
+                *ind = unsafe { ind.unchecked_add(1) };
+            }
+            Character::SingleByte => {
+                unsafe { unsafe_push(out, in_ptr.add(*ind).read()) };
+                *ind = unsafe { ind.unchecked_add(1) };
+                break;
+            }
+            Character::MultiByte { len } => {
+                unsafe {
+                    unsafe_overlapping_extend(out, in_ptr.add(*ind), len as usize);
+                }
+                *ind = unsafe { ind.unchecked_add(len as usize) };
+                break;
+            }
+        }
+    }
+}
+
 /// A custom implementation for `str::trim_end`.
 #[allow(clippy::inline_always)]
 #[inline(always)]
@@ -119,6 +216,9 @@ pub(crate) fn sift_trim_end(out: &mut Vec<u8>, is_last_whitespace: bool) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod inplace_tests;
 
 #[cfg(test)]
 mod msrv_test;
