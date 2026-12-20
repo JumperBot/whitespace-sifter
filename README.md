@@ -25,6 +25,16 @@ println!(
     "1.. \n2..  \n\r\n3..   \n\n\n4..    \r\n\n\r\n\n5..     \n\n\n\n\n"
         .sift_preserve_newlines(),
 );
+
+// Or do it in-place:
+
+let mut input: String = "1.. \n2..  \n\r\n\n3..   \n\n\n4..    \n\n\r\n\n\n5..     \n\n\n\n\n".to_owned();
+input.sift_inplace();
+println!("{input}");
+
+let mut input: String = "1.. \n2..  \n\r\n3..   \n\n\n4..    \r\n\n\r\n\n5..     \n\n\n\n\n".to_owned();
+input.sift_inplace_preserve_newlines();
+println!("{input}");
 ```
 
 ---
@@ -126,6 +136,7 @@ $ cat document.txt | whitespace-sifter --preserve-newlines
 - Improved Performance
 - Minimum Supported Rust Version set to `v1.79.0` (starting `v2.3.3`)
 - Crate binary (starting `v2.3.6`)
+- In-place sifting (starting `v2.3.9`)
 - Stricter Tests (starting `v2.3.2`)
   - Proper UTF-8/Unicode Encoding
   - Regular Sifting

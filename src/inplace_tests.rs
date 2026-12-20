@@ -89,3 +89,16 @@ fn test_inplace_all_blank_output() {
     input.sift_inplace_preserve_newlines();
     assert_eq!(&input, "");
 }
+
+#[test]
+fn test_inplace_docs() {
+    let mut input: String =
+        "1.. \n2..  \n\r\n\n3..   \n\n\n4..    \n\n\r\n\n\n5..     \n\n\n\n\n".to_owned();
+    input.sift_inplace();
+    assert_eq!(&input, "1.. 2.. 3.. 4.. 5..");
+
+    let mut input: String =
+        "1.. \n2..  \n\r\n3..   \n\n\n4..    \r\n\n\r\n\n5..     \n\n\n\n\n".to_owned();
+    input.sift_inplace_preserve_newlines();
+    assert_eq!(&input, "1..\n2..\n3..\n4..\r\n5..");
+}
