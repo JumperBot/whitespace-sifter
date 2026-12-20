@@ -25,12 +25,17 @@ mod sift;
 mod sift_preserve_newlines;
 mod unsafe_vec;
 
-use character::{get_char_metadata, Character, CARRIAGE_RETURN, LINE_FEED};
-use sift::{sift_overlapping_alloc, sift_preallocated};
-use sift_preserve_newlines::{
-    sift_overlapping_alloc_until_newline, sift_preallocated_until_newline,
-};
-use unsafe_vec::{unsafe_custom_extend, unsafe_overlapping_extend, unsafe_push};
+use crate::character::get_char_metadata;
+use crate::character::Character;
+use crate::character::CARRIAGE_RETURN;
+use crate::character::LINE_FEED;
+use crate::sift::sift_overlapping_alloc;
+use crate::sift::sift_preallocated;
+use crate::sift_preserve_newlines::sift_overlapping_alloc_until_newline;
+use crate::sift_preserve_newlines::sift_preallocated_until_newline;
+use crate::unsafe_vec::unsafe_custom_extend;
+use crate::unsafe_vec::unsafe_overlapping_extend;
+use crate::unsafe_vec::unsafe_push;
 
 /// A trait containing all `string` whitespace-sifting functions.
 pub trait WhitespaceSifter: AsRef<str> {

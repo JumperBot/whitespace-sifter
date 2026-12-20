@@ -1,8 +1,13 @@
-use crate::{
-    get_char_metadata, sift_overlapping_alloc_trim_start, sift_trim_end, sift_trim_start,
-    unsafe_custom_extend, unsafe_overlapping_extend, unsafe_push, Character, CARRIAGE_RETURN,
-    LINE_FEED,
-};
+use crate::character::get_char_metadata;
+use crate::character::Character;
+use crate::character::CARRIAGE_RETURN;
+use crate::character::LINE_FEED;
+use crate::sift_overlapping_alloc_trim_start;
+use crate::sift_trim_end;
+use crate::sift_trim_start;
+use crate::unsafe_vec::unsafe_custom_extend;
+use crate::unsafe_vec::unsafe_overlapping_extend;
+use crate::unsafe_vec::unsafe_push;
 
 /// A utility for `sift_preserve_newlines`.
 pub(crate) fn sift_preallocated_until_newline(

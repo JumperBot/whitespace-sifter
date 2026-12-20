@@ -1,7 +1,10 @@
-use crate::{
-    get_char_metadata, sift_overlapping_alloc_trim_start, sift_trim_end, sift_trim_start,
-    unsafe_custom_extend, unsafe_overlapping_extend, Character,
-};
+use crate::character::get_char_metadata;
+use crate::character::Character;
+use crate::sift_overlapping_alloc_trim_start;
+use crate::sift_trim_end;
+use crate::sift_trim_start;
+use crate::unsafe_vec::unsafe_custom_extend;
+use crate::unsafe_vec::unsafe_overlapping_extend;
 
 /// A utility for `sift`.
 pub(crate) fn sift_preallocated(in_ptr: *const u8, in_len: usize, out: &mut Vec<u8>) {
