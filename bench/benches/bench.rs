@@ -16,6 +16,28 @@ fn criterion_benchmark(c: &mut Criterion) {
             c.iter(|| input.sift_preserve_newlines());
         },
     );
+    c.bench_with_input(
+        BenchmarkId::new("Sift In-Place", "Sift In-Place"),
+        &input,
+        |c, input| {
+            c.iter(|| {
+                let mut input: String = input.to_owned();
+                input.sift_inplace();
+                input
+            });
+        },
+    );
+    c.bench_with_input(
+        BenchmarkId::new("Sift In-Place Preserved", "Sift In-Place Preserved"),
+        &input,
+        |c, input| {
+            c.iter(|| {
+                let mut input: String = input.to_owned();
+                input.sift_inplace_preserve_newlines();
+                input
+            });
+        },
+    );
     /*c.bench_with_input(
         BenchmarkId::new("Comparison", "Collapse"),
         &input,
