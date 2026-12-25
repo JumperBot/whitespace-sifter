@@ -11,12 +11,12 @@ pub(crate) fn sift_preallocated<V: UnsafeVec>(in_ptr: *const u8, in_len: usize, 
     // Actual sifting
     let mut read_ptr: *const u8 = unsafe { in_ptr.add(ind) };
     let mut copy_ptr: *const u8 = read_ptr;
-    let end_ptr: *const u8 = unsafe { in_ptr.add(in_len).sub(1) };
+    let end_ptr: *const u8 = unsafe { in_ptr.add(in_len) };
 
     let mut is_last_whitespace: bool = false;
     let mut is_last_carriage_return: bool = false;
     let mut is_last_carriage_return_line_feed: bool = false;
-    while read_ptr <= end_ptr {
+    while read_ptr < end_ptr {
         match get_char_metadata(unsafe { read_ptr.read() }) {
             Character::NormalWhitespace => {
                 read_ptr = unsafe { read_ptr.add(1) };
