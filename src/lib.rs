@@ -29,13 +29,11 @@ use crate::character::get_char_metadata;
 use crate::character::Character;
 use crate::character::CARRIAGE_RETURN;
 use crate::character::LINE_FEED;
-use crate::sift::sift_overlapping_alloc;
 use crate::sift::sift_preallocated;
-use crate::sift_preserve_newlines::sift_overlapping_alloc_until_newline;
 use crate::sift_preserve_newlines::sift_preallocated_until_newline;
-use crate::unsafe_vec::unsafe_custom_extend;
-use crate::unsafe_vec::unsafe_overlapping_extend;
-use crate::unsafe_vec::unsafe_push;
+use crate::unsafe_vec::MemcpyUnsafeVec;
+use crate::unsafe_vec::MemmoveUnsafeVec;
+use crate::unsafe_vec::UnsafeVec;
 
 /// A trait containing all `string` whitespace-sifting functions.
 pub trait WhitespaceSifter: AsRef<str> {
@@ -46,7 +44,9 @@ pub trait WhitespaceSifter: AsRef<str> {
     fn sift(&self) -> String {
         let input: &str = self.as_ref();
         let mut out: String = String::with_capacity(input.len());
-        sift_preallocated(input.as_ptr(), input.len(), unsafe { out.as_mut_vec() });
+        sift_preallocated::<MemcpyUnsafeVec>(input.as_ptr(), input.len(), unsafe {
+            out.as_mut_vec()
+        });
         out
     }
 
@@ -63,7 +63,7 @@ pub trait WhitespaceSifter: AsRef<str> {
         let out_vec: &mut Vec<u8> = unsafe { out.as_mut_vec() };
         let mut ind: usize = 0;
         while ind < in_len {
-            sift_preallocated_until_newline(in_ptr, in_len, &mut ind, out_vec);
+            sift_preallocated_until_newline::<MemcpyUnsafeVec>(in_ptr, in_len, &mut ind, out_vec);
         }
         if out_vec.len() > 1 {
             let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(1) };
@@ -95,7 +95,7 @@ pub trait WhitespaceSifter: AsRef<str> {
         let out_vec: &mut Vec<u8> = unsafe { self.as_mut().as_mut_vec() };
         unsafe { out_vec.set_len(0) };
 
-        sift_overlapping_alloc(in_ptr, in_len, out_vec);
+        sift_preallocated::<MemmoveUnsafeVec>(in_ptr, in_len, out_vec);
 
         self
     }
@@ -117,7 +117,7 @@ pub trait WhitespaceSifter: AsRef<str> {
 
         let mut ind: usize = 0;
         while ind < in_len {
-            sift_overlapping_alloc_until_newline(in_ptr, in_len, &mut ind, out_vec);
+            sift_preallocated_until_newline::<MemmoveUnsafeVec>(in_ptr, in_len, &mut ind, out_vec);
         }
         if out_vec.len() > 1 {
             let new_out_mut_len: usize = unsafe { out_vec.len().unchecked_sub(1) };
@@ -151,7 +151,7 @@ impl MutString for String {
 /// A custom implementation of `str::trim_start`.
 #[allow(clippy::inline_always)]
 #[inline(always)]
-pub(crate) fn sift_trim_start(
+pub(crate) fn sift_trim_start<V: UnsafeVec>(
     in_ptr: *const u8,
     in_len: usize,
     ind: &mut usize,
@@ -163,44 +163,13 @@ pub(crate) fn sift_trim_start(
                 *ind = unsafe { ind.unchecked_add(1) };
             }
             Character::SingleByte => {
-                unsafe { unsafe_push(out, in_ptr.add(*ind).read()) };
+                unsafe { V::unchecked_push(out, in_ptr.add(*ind).read()) };
                 *ind = unsafe { ind.unchecked_add(1) };
                 break;
             }
             Character::MultiByte { len } => {
                 unsafe {
-                    unsafe_custom_extend(out, in_ptr.add(*ind), len as usize);
-                }
-                *ind = unsafe { ind.unchecked_add(len as usize) };
-                break;
-            }
-        }
-    }
-}
-
-/// A custom implementation of `str::trim_start`.
-/// `sift_trim_start` but with `unsafe_overlapping_extend` instead of `unsafe_custom_extend`
-#[allow(clippy::inline_always)]
-#[inline(always)]
-pub(crate) fn sift_overlapping_alloc_trim_start(
-    in_ptr: *const u8,
-    in_len: usize,
-    ind: &mut usize,
-    out: &mut Vec<u8>,
-) {
-    while *ind < in_len {
-        match get_char_metadata(unsafe { in_ptr.add(*ind).read() }) {
-            Character::LineFeed | Character::CarriageReturn | Character::NormalWhitespace => {
-                *ind = unsafe { ind.unchecked_add(1) };
-            }
-            Character::SingleByte => {
-                unsafe { unsafe_push(out, in_ptr.add(*ind).read()) };
-                *ind = unsafe { ind.unchecked_add(1) };
-                break;
-            }
-            Character::MultiByte { len } => {
-                unsafe {
-                    unsafe_overlapping_extend(out, in_ptr.add(*ind), len as usize);
+                    V::unchecked_extend(out, in_ptr.add(*ind), len as usize);
                 }
                 *ind = unsafe { ind.unchecked_add(len as usize) };
                 break;
