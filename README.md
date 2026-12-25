@@ -88,9 +88,9 @@ $ cargo bench
 You should only look for results that look like the following:
 
 ```bash
-Sift/Sift               time:   [173.00 µs 173.35 µs 173.80 µs]
+Sift/Sift               time:   [161.35 µs 161.47 µs 161.61 µs]
 Sift Preserved/Sift Preserved
-                        time:   [185.58 µs 186.11 µs 186.64 µs]
+                        time:   [183.23 µs 183.35 µs 183.49 µs]
 ```
 
 In just 0.0001 seconds; Pretty impressive, no?
@@ -101,8 +101,8 @@ Benchmark specifications:
 <ul>
 <li>Processor: Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz 1.90 GHz</li>
 <li>Memory: RAM 16.0 GB (15.8 GB usable)</li>
-<li>System: GNU/Linux 6.6.87.2-microsoft-standard-WSL2 x86_64</li>
-<li>Modified: v2.3.7</li>
+<li>System: GNU/Linux 6.18.33.1-microsoft-standard-WSL2 x86_64</li>
+<li>Modified: v2.5.0</li>
 </ul>
 </details>
 

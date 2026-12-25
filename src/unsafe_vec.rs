@@ -13,10 +13,10 @@ pub(crate) trait UnsafeVec {
     unsafe fn unchecked_extend(vec: &mut Vec<u8>, ptr: *const u8, len: usize);
 }
 
-/// UnsafeVec using `std::ptr::copy_nonoverlapping`
+/// `UnsafeVec` using `std::ptr::copy_nonoverlapping`
 pub(crate) struct MemcpyUnsafeVec {}
 
-/// UnsafeVec using `std::ptr::copy`
+/// `UnsafeVec` using `std::ptr::copy`
 pub(crate) struct MemmoveUnsafeVec {}
 
 impl UnsafeVec for MemcpyUnsafeVec {
