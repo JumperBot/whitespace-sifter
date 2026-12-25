@@ -15,16 +15,22 @@ pub(crate) fn sift_preallocated_until_newline<V: UnsafeVec>(
 ) {
     sift_trim_start::<V>(in_ptr, in_len, ind, out);
     // Actual sifting
-    let mut copy_len: usize = 0;
+    let mut read_ptr: *const u8 = unsafe { in_ptr.add(*ind) };
+    let mut copy_ptr: *const u8 = read_ptr;
+    let end_ptr: *const u8 = unsafe { in_ptr.add(in_len).sub(1) };
+
     let mut is_last_whitespace: bool = false;
     let mut is_last_carriage_return: bool = false;
-    while *ind < in_len {
-        match get_char_metadata(unsafe { in_ptr.add(*ind).read() }) {
+    while read_ptr <= end_ptr {
+        match get_char_metadata(unsafe { read_ptr.read() }) {
             Character::LineFeed => {
-                *ind = unsafe { ind.unchecked_add(1) };
-                unsafe {
-                    V::unchecked_extend(out, in_ptr.add(*ind).sub(copy_len).sub(1), copy_len);
-                }
+                read_ptr = unsafe { read_ptr.add(1) };
+                let copy_len: usize = unsafe {
+                    (read_ptr as usize)
+                        .unchecked_sub(copy_ptr as usize)
+                        .unchecked_sub(1)
+                };
+                unsafe { V::unchecked_extend(out, copy_ptr, copy_len) };
                 // Implementation of str::trim_end()
                 if is_last_whitespace {
                     let new_out_mut_len: usize = unsafe { out.len().unchecked_sub(1) };
@@ -35,53 +41,54 @@ pub(crate) fn sift_preallocated_until_newline<V: UnsafeVec>(
                     unsafe { V::unchecked_push(out, CARRIAGE_RETURN) };
                 }
                 unsafe { V::unchecked_push(out, LINE_FEED) };
+                *ind = unsafe { (read_ptr as usize).unchecked_sub(in_ptr as usize) };
                 return;
             }
             Character::CarriageReturn => {
-                *ind = unsafe { ind.unchecked_add(1) };
+                read_ptr = unsafe { read_ptr.add(1) };
                 is_last_carriage_return = true;
                 if is_last_whitespace {
-                    unsafe {
-                        V::unchecked_extend(out, in_ptr.add(*ind).sub(copy_len).sub(1), copy_len);
-                    }
-                    copy_len = 0;
+                    let copy_len: usize = unsafe {
+                        (read_ptr as usize)
+                            .unchecked_sub(copy_ptr as usize)
+                            .unchecked_sub(1)
+                    };
+                    unsafe { V::unchecked_extend(out, copy_ptr, copy_len) };
+                    copy_ptr = read_ptr;
                     continue;
                 }
                 is_last_whitespace = true;
-                copy_len = unsafe { copy_len.unchecked_add(1) };
                 continue;
             }
             Character::NormalWhitespace => {
-                *ind = unsafe { ind.unchecked_add(1) };
+                read_ptr = unsafe { read_ptr.add(1) };
                 is_last_carriage_return = false;
                 if is_last_whitespace {
-                    unsafe {
-                        V::unchecked_extend(out, in_ptr.add(*ind).sub(copy_len).sub(1), copy_len);
-                    }
-                    copy_len = 0;
+                    let copy_len: usize = unsafe {
+                        (read_ptr as usize)
+                            .unchecked_sub(copy_ptr as usize)
+                            .unchecked_sub(1)
+                    };
+                    unsafe { V::unchecked_extend(out, copy_ptr, copy_len) };
+                    copy_ptr = read_ptr;
                     continue;
                 }
                 is_last_whitespace = true;
-                copy_len = unsafe { copy_len.unchecked_add(1) };
                 continue;
             }
             Character::SingleByte => {
-                *ind = unsafe { ind.unchecked_add(1) };
+                read_ptr = unsafe { read_ptr.add(1) };
                 is_last_whitespace = false;
-                copy_len = unsafe { copy_len.unchecked_add(1) };
                 is_last_carriage_return = false;
                 continue;
             }
-            Character::MultiByte { len } => {
-                copy_len = unsafe { copy_len.unchecked_add(len as usize) };
-                *ind = unsafe { ind.unchecked_add(len as usize) };
-            }
+            Character::MultiByte { len } => read_ptr = unsafe { read_ptr.add(len as usize) },
         }
         is_last_carriage_return = false;
         is_last_whitespace = false;
     }
-    unsafe {
-        V::unchecked_extend(out, in_ptr.add(*ind).sub(copy_len), copy_len);
-    }
+    let copy_len: usize = unsafe { (read_ptr as usize).unchecked_sub(copy_ptr as usize) };
+    unsafe { V::unchecked_extend(out, copy_ptr, copy_len) };
     sift_trim_end(out, is_last_whitespace);
+    *ind = unsafe { (read_ptr as usize).unchecked_sub(in_ptr as usize) };
 }

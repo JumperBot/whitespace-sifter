@@ -39,5 +39,5 @@ fn main() {
     }
 
     input.sift_inplace();
-    print!("{}", input.sift());
+    print!("{input}");
 }

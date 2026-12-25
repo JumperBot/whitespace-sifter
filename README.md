@@ -88,9 +88,9 @@ $ cargo bench
 You should only look for results that look like the following:
 
 ```bash
-Sift/Sift               time:   [161.35 µs 161.47 µs 161.61 µs]
+Sift/Sift               time:   [160.58 µs 160.66 µs 160.74 µs]
 Sift Preserved/Sift Preserved
-                        time:   [183.23 µs 183.35 µs 183.49 µs]
+                        time:   [145.47 µs 145.66 µs 145.91 µs]
 ```
 
 In just 0.0001 seconds; Pretty impressive, no?
