@@ -23,3 +23,6 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "=4.5.39", features = ["derive"] }
+
+[dev-dependencies]
+json-deserializer = "=0.4.4"

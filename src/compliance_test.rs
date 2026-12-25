@@ -1,11 +1,60 @@
 use std::process::Command;
 use std::process::Output;
 
-const VERSIONS: [&str; 1] = ["2.3.8"];
+use json_deserializer::Object;
+use json_deserializer::Value;
 
 #[test]
-fn test_old_versions() {
+fn test_released_versions() {
     let cleanup: Cleanup = Cleanup {};
+
+    let curl_out: Output = Command::new("curl")
+        .args([
+            "-s",
+            "-H",
+            "User-Agent: Whitespace-Sifter/Compliance-Tester",
+            "https://crates.io/api/v1/crates/whitespace-sifter/versions",
+        ])
+        .output()
+        .expect("Failed to fetch versions from crates.io");
+
+    assert!(curl_out.status.success());
+
+    let res_json: Object = match json_deserializer::parse(&curl_out.stdout)
+        .expect("Failed to parse data from crates.io")
+    {
+        Value::Object(res_json) => res_json,
+        _ => panic!("Failed to find response root"),
+    };
+
+    let versions: &Vec<Value> = match res_json.get("versions").expect("Failed to find versions") {
+        Value::Array(versions) => versions,
+
+        _ => panic!("Failed to parse crate versions"),
+    };
+
+    let versions = versions
+        .iter()
+        .filter_map(|version_data| match version_data {
+            Value::Object(version_data) => {
+                match version_data
+                    .get("yanked")
+                    .expect("Failed to read version yanked attribute")
+                {
+                    Value::Bool(yanked) if *yanked => return None,
+                    _ => (),
+                };
+
+                match version_data
+                    .get("num")
+                    .expect("Failed to read version number")
+                {
+                    Value::String(version_number) => Some(version_number),
+                    _ => None,
+                }
+            }
+            _ => None,
+        });
 
     let cargo_new: Output = Command::new("cargo")
         .args(["new", "--lib", "compliance_tester_temp"])
@@ -27,7 +76,7 @@ fn test_old_versions() {
 
     let mut failing_vers: Vec<&str> = vec![];
 
-    for ver in VERSIONS.iter().rev() {
+    for ver in versions.rev() {
         std::fs::write(
             "compliance_tester_temp/Cargo.toml",
             &format!(
@@ -55,7 +104,7 @@ fn test_old_versions() {
             .expect("Failed to run cargo test");
 
         if !cargo_test.status.success() {
-            failing_vers.push(*ver);
+            failing_vers.push(ver);
         }
     }
 
