@@ -58,9 +58,9 @@ It naturally removes the whitespaces at the start and end of the `string`.
 
 | Crate                           | Whitespace Dictionary                                         |  Time   | Complete |
 | ------------------------------- | ------------------------------------------------------------- | :-----: | :------: |
-| [whitespace-sifter][ws]         | [`'\t' \| '\n' \| '\x0C' \| '\r' \| ' '\| "\r\n"`][ascii_ws]  | ~170 µs |    ✅    |
-| [collapse][collapse]            | [`' ' \| '\x09'..='\x0d' \| unicode::White_Space(c)`][unc_ws] | ~270 µs |    ✅    |
-| [fast_whitespace_collapse][fwc] | `' ' \| '\t'`                                                 | ~160 µs |    ❌    |
+| [whitespace-sifter][ws]         | [`'\t' \| '\n' \| '\x0C' \| '\r' \| ' '\| "\r\n"`][ascii_ws]  | ~150 µs |    ✅    |
+| [collapse][collapse]            | [`' ' \| '\x09'..='\x0d' \| unicode::White_Space(c)`][unc_ws] | ~220 µs |    ✅    |
+| [fast_whitespace_collapse][fwc] | `' ' \| '\t'`                                                 | ~140 µs |    ❌    |
 
 ### Disclaimers:
 
